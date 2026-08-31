@@ -1,0 +1,222 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Security;
+using Microsoft.Win32;
+using Launcher.Core.Warcraft3.Types;
+
+namespace Launcher.Core.Warcraft3;
+
+public static class WarcraftExecutable
+{
+    // Registry sub-keys where Warcraft III installations may be registered.
+    private static readonly string[] RegistrySubKeys =
+    [
+        @"SOFTWARE\Blizzard Entertainment\Warcraft III",
+        @"SOFTWARE\WOW6432Node\Blizzard Entertainment\Warcraft III",
+    ];
+
+    private static readonly string[] ExecutableNames =
+    [
+        "Warcraft III.exe",
+        "war3.exe",
+    ];
+
+    // Known process names (without .exe) for detecting a running instance
+    private static readonly string[] ProcessNames =
+    [
+        "Warcraft III",
+        "war3",
+    ];
+
+    public static string? ResolveExecutablePath(string? preferredPath = null, WarcraftType? warcraftType = null)
+    {
+        var resolved = NormalizeExecutablePath(preferredPath);
+        if (resolved != null)
+            return resolved;
+
+        if (OperatingSystem.IsWindows())
+        {
+            foreach (var valueName in GetRegistryValueNames(warcraftType))
+            {
+                foreach (var subKey in RegistrySubKeys)
+                {
+                    resolved = TryReadRegistryPath(RegistryHive.CurrentUser, subKey, valueName)
+                               ?? TryReadRegistryPath(RegistryHive.LocalMachine, subKey, valueName);
+                    if (resolved != null)
+                        return resolved;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    public static string RunWC3(string executablePath)
+    {
+        if (string.IsNullOrWhiteSpace(executablePath))
+            return "Unable to locate Warcraft III executable";
+
+        try
+        {
+            ProcessStartInfo startInfo = new(executablePath);
+            var workingDirectory = Path.GetDirectoryName(executablePath);
+            if (!string.IsNullOrWhiteSpace(workingDirectory))
+                startInfo.WorkingDirectory = workingDirectory;
+
+            Process.Start(startInfo);
+            return "Warcraft III process started!";
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or FileNotFoundException)
+        {
+            return $"Unable to launch WC3 ({executablePath}).\nException: {ex.Message}";
+        }
+    }
+
+    public static string GetInstalledWC3Version(string? preferredPath = null)
+    {
+        var executablePath = ResolveExecutablePath(preferredPath);
+        if (string.IsNullOrWhiteSpace(executablePath) || !File.Exists(executablePath))
+            return "";
+
+        try
+        {
+            var versionInfo = FileVersionInfo.GetVersionInfo(executablePath);
+            return $"{versionInfo.FileMajorPart}.{versionInfo.FileMinorPart}";
+        }
+        catch (Exception e) when (e is FileNotFoundException or Win32Exception)
+        {
+            return "";
+        }
+    }
+
+    public static bool IsWC3ProcessRunning(string? preferredPath = null)
+    {
+        var processes = FindWarcraftProcesses(preferredPath);
+        try
+        {
+            return processes.Count > 0;
+        }
+        finally
+        {
+            foreach (var process in processes)
+                process.Dispose();
+        }
+    }
+
+    public static string StopWC3ProcessRunning(string? preferredPath = null)
+    {
+        var processes = FindWarcraftProcesses(preferredPath);
+        try
+        {
+            var wc3Process = processes.FirstOrDefault();
+            if (wc3Process == null)
+                return "WC3 isn't running.";
+
+            wc3Process.CloseMainWindow();
+            return "WC3 process was stopped.";
+        }
+        finally
+        {
+            foreach (var process in processes)
+                process.Dispose();
+        }
+    }
+
+    private static string[] GetRegistryValueNames(WarcraftType? warcraftType) => warcraftType switch
+    {
+        WarcraftType.ReignOfChaos => ["GamePath", "Program", "ProgramX", "InstallPath"],
+        _ => ["GamePath", "ProgramX", "Program", "InstallPath"],
+    };
+
+    private static string? TryReadRegistryPath(RegistryHive hive, string subKey, string valueName)
+    {
+        if (!OperatingSystem.IsWindows())
+            return null;
+
+        try
+        {
+            using var baseKey = RegistryKey.OpenBaseKey(hive, RegistryView.Default);
+            using var key = baseKey.OpenSubKey(subKey);
+
+            return NormalizeExecutablePath(key?.GetValue(valueName) as string);
+        }
+        catch (Exception e) when (e is ArgumentException or IOException or UnauthorizedAccessException or SecurityException)
+        {
+            return null;
+        }
+    }
+
+    private static string? NormalizeExecutablePath(string? candidatePath)
+    {
+        if (string.IsNullOrWhiteSpace(candidatePath))
+            return null;
+
+        try
+        {
+            var path = Environment.ExpandEnvironmentVariables(candidatePath.Trim().Trim('"'));
+
+            if (File.Exists(path))
+                return Path.GetFullPath(path);
+
+            return Directory.Exists(path)
+                ? FindExecutableInDirectory(path)
+                : null;
+        }
+        catch (Exception e) when (e is ArgumentException or IOException or NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    private static string? FindExecutableInDirectory(string directoryPath)
+    {
+        foreach (var name in ExecutableNames)
+        {
+            var path = Path.Combine(directoryPath, name);
+            if (File.Exists(path))
+                return Path.GetFullPath(path);
+        }
+
+        return null;
+    }
+
+    private static List<Process> FindWarcraftProcesses(string? preferredPath)
+    {
+        HashSet<int> seen = [];
+        List<Process> result = [];
+
+        foreach (var processName in CollectProcessNames(preferredPath))
+        {
+            try
+            {
+                foreach (var process in Process.GetProcessesByName(processName))
+                {
+                    if (seen.Add(process.Id))
+                    {
+                        result.Add(process);
+                        continue;
+                    }
+
+                    process.Dispose();
+                }
+            }
+            catch (Exception e) when (e is Win32Exception or InvalidOperationException) { }
+        }
+
+        return result;
+    }
+
+    private static HashSet<string> CollectProcessNames(string? preferredPath)
+    {
+        HashSet<string> names = new(ProcessNames, StringComparer.OrdinalIgnoreCase);
+
+        if (!string.IsNullOrWhiteSpace(preferredPath))
+        {
+            var fileName = Path.GetFileNameWithoutExtension(preferredPath);
+            if (!string.IsNullOrWhiteSpace(fileName))
+                names.Add(fileName);
+        }
+
+        return names;
+    }
+}

@@ -1,22 +1,505 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Launcher.ViewModels"
+        xmlns:models="using:Launcher.Models"
+        xmlns:types="using:Launcher.Core.Warcraft3.Types"
+        xmlns:core="using:Launcher.Core"
+        xmlns:converters="using:Launcher.Converters"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+        mc:Ignorable="d" d:DesignWidth="850" d:DesignHeight="780"
         x:Class="Launcher.Views.MainWindow"
         x:DataType="vm:MainViewModel"
-        Icon="/Assets/avalonia-logo.ico"
-        Title="Launcher">
+        Icon="/Assets/Warcraft.ico"
+        Title="NetherGate — Warcraft III LAN Proxy"
+        Width="880" Height="820"
+        MinWidth="780" MinHeight="620"
+        WindowStartupLocation="CenterScreen">
 
     <Design.DataContext>
-        <!-- This only sets the DataContext for the previewer in an IDE,
-             to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
         <vm:MainViewModel />
     </Design.DataContext>
 
-    <TextBox Text="{Binding Greeting}"
-             HorizontalAlignment="Center"
-             VerticalAlignment="Center" />
+    <Grid>
+        <!-- Background Wallpaper & Dark Overlay -->
+        <Image Source="/Assets/WarcraftBackgroundImage.jpg"
+               Stretch="UniformToFill"
+               Opacity="0.25"
+               HorizontalAlignment="Center"
+               VerticalAlignment="Center" />
+
+        <Border Background="{DynamicResource OverlayTintBrush}" />
+
+        <!-- Main Layout -->
+        <Grid RowDefinitions="Auto,*,Auto" Margin="20,16,20,12">
+
+            <!-- HEADER BAR -->
+            <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,16">
+                <!-- App Brand -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+                    <Border CornerRadius="10"
+                            Background="#223B82F6"
+                            BorderBrush="#443B82F6"
+                            BorderThickness="1"
+                            Padding="6">
+                        <Image Source="/Assets/Warcraft.ico" Width="36" Height="36" />
+                    </Border>
+                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="NETHERGATE"
+                                       FontSize="20"
+                                       FontWeight="Bold"
+                                       LetterSpacing="1.2"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <Border Classes="Badge" Background="#333B82F6" BorderBrush="#663B82F6" BorderThickness="1">
+                                <TextBlock Text="v2.0" FontSize="11" FontWeight="SemiBold" Foreground="#60A5FA" />
+                            </Border>
+                        </StackPanel>
+                        <TextBlock Text="Warcraft III LAN Game Over Internet Proxy"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Status Badges & Controls -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <!-- Live Status Pill -->
+                    <Border Classes="Badge"
+                            Background="{DynamicResource GlassBackgroundBrush}"
+                            BorderBrush="{DynamicResource GlassBorderBrush}"
+                            BorderThickness="1"
+                            Padding="10,6">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <Ellipse Width="10" Height="10" Fill="{Binding ConnectionStatusBrush}" />
+                            <TextBlock Text="{Binding ConnectionStatusText}"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Latency Badge -->
+                    <Border Classes="Badge"
+                            Background="#203B82F6"
+                            BorderBrush="#403B82F6"
+                            BorderThickness="1"
+                            Padding="10,6"
+                            IsVisible="{Binding IsRunning}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="⚡ Ping:" FontSize="12" Foreground="#93C5FD" />
+                            <TextBlock Text="{Binding LatencyText}"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       Foreground="#60A5FA" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Client Connections Badge -->
+                    <Border Classes="Badge"
+                            Background="#2010B981"
+                            BorderBrush="#4010B981"
+                            BorderThickness="1"
+                            Padding="10,6"
+                            IsVisible="{Binding IsRunning}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="👥 Clients:" FontSize="12" Foreground="#6EE7B7" />
+                            <TextBlock Text="{Binding ConnectionCount}"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       Foreground="#34D399" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Theme Selector -->
+                    <ComboBox ItemsSource="{Binding AvailableThemeModes}"
+                              SelectedItem="{Binding CurrentThemeMode, Mode=TwoWay}"
+                              Width="105"
+                              FontSize="12">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Converter={StaticResource EnumDescriptionConverter}}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+            </Grid>
+
+            <!-- BODY CONTENT (SCROLLABLE) -->
+            <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                <StackPanel Spacing="14" Margin="0,0,6,0">
+
+                    <!-- CARD 1: CONNECTION & PROXY SETTINGS -->
+                    <Border Classes="GlassCard">
+                        <StackPanel Spacing="14">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <TextBlock Text="🌐 CONNECTION &amp; PROXY SETTINGS"
+                                               Classes="SectionTitle" />
+                                </StackPanel>
+                                <Button Grid.Column="1"
+                                        Classes="Secondary"
+                                        Command="{Binding ScanNetworkCommand}"
+                                        IsEnabled="{Binding !IsScanning}"
+                                        Padding="10,5">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="🔄 Rescan Network" FontSize="12" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+
+                            <!-- Host Address Input & AutoComplete -->
+                            <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Row="0" Grid.Column="0"
+                                           Text="Host Address (ZeroTier / VPN IP / Domain / Local IP)"
+                                           Classes="StatLabel"
+                                           Margin="0,0,0,6" />
+
+                                <AutoCompleteBox Grid.Row="1" Grid.Column="0"
+                                                 Text="{Binding HostAddress, Mode=TwoWay}"
+                                                 ItemsSource="{Binding ScannedHosts}"
+                                                 FilterMode="Contains"
+                                                 PlaceholderText="e.g. 192.168.1.100 or 10.147.x.x (ZeroTier)"
+                                                 IsEnabled="{Binding !IsRunning}"
+                                                 FontSize="14"
+                                                 Padding="10,8" />
+                            </Grid>
+
+                            <!-- Network Scanning Indicator Bar -->
+                            <StackPanel Spacing="6" IsVisible="{Binding IsScanning}">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="{Binding ScanStatusText}"
+                                               FontSize="12"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <Button Grid.Column="1"
+                                            Classes="Secondary"
+                                            Command="{Binding CancelScanCommand}"
+                                            Padding="6,2"
+                                            FontSize="11"
+                                            Content="Cancel" />
+                                </Grid>
+                                <ProgressBar Value="{Binding ScanProgress}"
+                                             Minimum="0"
+                                             Maximum="100"
+                                             Height="6"
+                                             CornerRadius="3"
+                                             Foreground="#3B82F6" />
+                            </StackPanel>
+
+                            <!-- Game Type & Version Selectors -->
+                            <Grid ColumnDefinitions="*,16,*">
+                                <!-- Game Type -->
+                                <StackPanel Grid.Column="0" Spacing="6">
+                                    <TextBlock Text="Warcraft Game Type" Classes="StatLabel" />
+                                    <ComboBox ItemsSource="{Binding AvailableGameTypes}"
+                                              SelectedItem="{Binding SelectedGameType, Mode=TwoWay}"
+                                              IsEnabled="{Binding !IsRunning}"
+                                              HorizontalAlignment="Stretch">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Converter={StaticResource EnumDescriptionConverter}}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </StackPanel>
+
+                                <!-- Version -->
+                                <StackPanel Grid.Column="2" Spacing="6">
+                                    <TextBlock Text="Warcraft Patch Version" Classes="StatLabel" />
+                                    <ComboBox ItemsSource="{Binding AvailableVersions}"
+                                              SelectedItem="{Binding SelectedVersion, Mode=TwoWay}"
+                                              IsEnabled="{Binding !IsRunning}"
+                                              HorizontalAlignment="Stretch">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Converter={StaticResource EnumDescriptionConverter}}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Auto Reconnect Option & Connect Action Button -->
+                            <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+                                <CheckBox Grid.Column="0"
+                                          IsChecked="{Binding AutoReconnect, Mode=TwoWay}"
+                                          VerticalAlignment="Center">
+                                    <TextBlock Text="Auto-reconnect automatically when connection drops"
+                                               FontSize="13"
+                                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                                </CheckBox>
+
+                                <!-- Connect Button -->
+                                <Button Grid.Column="1"
+                                        Classes="Primary"
+                                        Command="{Binding ConnectCommand}"
+                                        IsEnabled="{Binding CanConnect}"
+                                        IsVisible="{Binding !IsRunning}"
+                                        Padding="28,10"
+                                        FontSize="14">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="⚡ Connect" FontWeight="Bold" />
+                                    </StackPanel>
+                                </Button>
+
+                                <!-- Disconnect Button -->
+                                <Button Grid.Column="1"
+                                        Classes="Danger"
+                                        Command="{Binding DisconnectCommand}"
+                                        IsVisible="{Binding IsRunning}"
+                                        Padding="28,10"
+                                        FontSize="14">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="⏹ Disconnect" FontWeight="Bold" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- CARD 2: WARCRAFT III CONTROLLER -->
+                    <Border Classes="GlassCard">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <!-- Left: Status & Path info -->
+                            <StackPanel Grid.Column="0" Spacing="8" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                    <TextBlock Text="⚔️ WARCRAFT III CONTROLLER" Classes="SectionTitle" />
+                                    <!-- Process Status Dot & Text -->
+                                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <Ellipse Width="8" Height="8" Fill="{Binding Wc3RunningStatusBrush}" />
+                                        <TextBlock Text="{Binding Wc3RunningStatusText}"
+                                                   FontSize="12"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{Binding Wc3RunningStatusBrush}" />
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding InstalledWc3VersionText}"
+                                               FontSize="12"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                               IsVisible="{Binding InstalledWc3VersionText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+
+                                <!-- Executable Path Snippet -->
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Text="Path:" Classes="StatLabel" />
+                                    <TextBlock Text="{Binding WarcraftExecutablePath, FallbackValue='Auto-detected from registry / not configured'}"
+                                               Classes="StatValue"
+                                               TextTrimming="CharacterEllipsis"
+                                               MaxWidth="480"
+                                               ToolTip.Tip="{Binding WarcraftExecutablePath}" />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- Right: Actions -->
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <Button Classes="Secondary"
+                                        Command="{Binding BrowseExecutableCommand}"
+                                        ToolTip.Tip="Locate Warcraft III.exe manually"
+                                        Padding="10,7">
+                                    <TextBlock Text="📁 Browse..." FontSize="12" />
+                                </Button>
+
+                                <Button Classes="Success"
+                                        Command="{Binding RunWc3Command}"
+                                        IsVisible="{Binding !IsWc3Running}"
+                                        Padding="18,8"
+                                        FontSize="13">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="▶ Run WC3" FontWeight="Bold" />
+                                    </StackPanel>
+                                </Button>
+
+                                <Button Classes="Danger"
+                                        Command="{Binding StopWc3Command}"
+                                        IsVisible="{Binding IsWc3Running}"
+                                        Padding="18,8"
+                                        FontSize="13">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="⏹ Stop WC3" FontWeight="Bold" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- CARD 3: LIVE GAME LOBBY INFO (Active when connected) -->
+                    <Border Classes="GlassCard" IsVisible="{Binding IsRunning}">
+                        <StackPanel Spacing="12">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <TextBlock Text="🎮 PROXIED LAN GAME DETAILS" Classes="SectionTitle" />
+                                    <Border Classes="Badge"
+                                            Background="#2022C55E"
+                                            BorderBrush="#4022C55E"
+                                            BorderThickness="1"
+                                            IsVisible="{Binding HasGame}">
+                                        <TextBlock Text="LOBBY DISCOVERED" FontSize="11" FontWeight="Bold" Foreground="#4ADE80" />
+                                    </Border>
+                                    <Border Classes="Badge"
+                                            Background="#20EAB308"
+                                            BorderBrush="#40EAB308"
+                                            BorderThickness="1"
+                                            IsVisible="{Binding !HasGame}">
+                                        <TextBlock Text="WAITING FOR HOST LOBBY..." FontSize="11" FontWeight="Bold" Foreground="#FACC15" />
+                                    </Border>
+                                </StackPanel>
+
+                                <TextBlock Grid.Column="1"
+                                           Text="{Binding ResolvedServerAddress, StringFormat='Host: {0}'}"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                            </Grid>
+
+                            <!-- Lobby Details Grid -->
+                            <Border Classes="Card" Background="{DynamicResource LogConsoleBg}">
+                                <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,*,*">
+                                    <!-- Row 0 -->
+                                    <StackPanel Grid.Row="0" Grid.Column="0" Margin="8" Spacing="4">
+                                        <TextBlock Text="Game Name" Classes="StatLabel" />
+                                        <TextBlock Text="{Binding GameName}" Classes="StatValue" FontWeight="Bold" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Row="0" Grid.Column="1" Margin="8" Spacing="4">
+                                        <TextBlock Text="Map Name" Classes="StatLabel" />
+                                        <TextBlock Text="{Binding MapName}" Classes="StatValue" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Row="0" Grid.Column="2" Margin="8" Spacing="4">
+                                        <TextBlock Text="Map Size" Classes="StatLabel" />
+                                        <TextBlock Text="{Binding MapSizeDisplay}" Classes="StatValue" />
+                                    </StackPanel>
+
+                                    <!-- Row 1 -->
+                                    <StackPanel Grid.Row="1" Grid.Column="0" Margin="8" Spacing="4">
+                                        <TextBlock Text="Players (Current / Human / Total)" Classes="StatLabel" />
+                                        <TextBlock Text="{Binding PlayersCountDisplay}" Classes="StatValue" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Row="1" Grid.Column="1" Margin="8" Spacing="4">
+                                        <TextBlock Text="Proxy TCP Port" Classes="StatLabel" />
+                                        <TextBlock Text="{Binding GamePort}" Classes="StatValue" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Row="1" Grid.Column="2" Margin="8" Spacing="4">
+                                        <TextBlock Text="Game Type" Classes="StatLabel" />
+                                        <TextBlock Text="{Binding GameTypeDisplay}" Classes="StatValue" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- CARD 4: ACTIVITY LOG CONSOLE -->
+                    <Border Classes="GlassCard">
+                        <StackPanel Spacing="10">
+                            <!-- Log Header -->
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <TextBlock Text="📋 ACTIVITY LOGS" Classes="SectionTitle" />
+                                    <Border Classes="Badge" Background="{DynamicResource CardBackgroundBrush}">
+                                        <TextBlock Text="{Binding LogEntries.Count, StringFormat='\{0\} events'}"
+                                                   FontSize="11"
+                                                   Foreground="{DynamicResource TextMutedBrush}" />
+                                    </Border>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                                    <Button Classes="Secondary"
+                                            Command="{Binding ClearLogsCommand}"
+                                            Padding="8,4"
+                                            FontSize="11"
+                                            Content="Clear Logs" />
+
+                                    <Button Classes="Secondary"
+                                            Command="{Binding ToggleLogExpandedCommand}"
+                                            Padding="10,4"
+                                            FontSize="11">
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <TextBlock Text="Console" />
+                                            <TextBlock Text="▲" IsVisible="{Binding IsLogExpanded}" />
+                                            <TextBlock Text="▼" IsVisible="{Binding !IsLogExpanded}" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Log Viewer Panel -->
+                            <Border Classes="Card"
+                                    Background="{DynamicResource LogConsoleBg}"
+                                    CornerRadius="8"
+                                    Padding="8"
+                                    Height="170"
+                                    IsVisible="{Binding IsLogExpanded}">
+                                <ScrollViewer x:Name="LogScrollViewer"
+                                              HorizontalScrollBarVisibility="Disabled"
+                                              VerticalScrollBarVisibility="Auto">
+                                    <ItemsControl ItemsSource="{Binding LogEntries}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="models:LogEntry">
+                                                <Grid ColumnDefinitions="Auto,Auto,*" Margin="0,2">
+                                                    <TextBlock Grid.Column="0"
+                                                               Text="{Binding TimestampString, StringFormat='[\{0\}]'}"
+                                                               Foreground="{DynamicResource TextMutedBrush}"
+                                                               FontFamily="Consolas,Cascadia Code,Monospace"
+                                                               FontSize="12"
+                                                               Margin="0,0,8,0" />
+                                                    <TextBlock Grid.Column="1"
+                                                               Text="{Binding Level, StringFormat='[\{0\}]'}"
+                                                               Foreground="{Binding Level, Converter={StaticResource LogLevelToBrushConverter}}"
+                                                               FontWeight="Bold"
+                                                               FontFamily="Consolas,Cascadia Code,Monospace"
+                                                               FontSize="12"
+                                                               Margin="0,0,8,0" />
+                                                    <TextBlock Grid.Column="2"
+                                                               Text="{Binding Message}"
+                                                               Foreground="{Binding Level, Converter={StaticResource LogLevelToBrushConverter}}"
+                                                               FontFamily="Consolas,Cascadia Code,Monospace"
+                                                               FontSize="12"
+                                                               TextWrapping="Wrap" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- FOOTER STATUS BAR -->
+            <Border Grid.Row="2"
+                    Background="{DynamicResource GlassBackgroundBrush}"
+                    BorderBrush="{DynamicResource GlassBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="12,6"
+                    Margin="0,10,0,0">
+                <Grid ColumnDefinitions="*,Auto">
+                    <!-- Latest Status Text -->
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <TextBlock Text="💬" FontSize="12" />
+                        <TextBlock Text="{Binding LatestStatusMessage}"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+
+                    <!-- Quick Log Toggle Shortcut -->
+                    <Button Grid.Column="1"
+                            Classes="Secondary"
+                            Command="{Binding ToggleLogExpandedCommand}"
+                            Padding="8,3"
+                            FontSize="11">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Text="Log" />
+                            <TextBlock Text="▲" IsVisible="{Binding IsLogExpanded}" />
+                            <TextBlock Text="▼" IsVisible="{Binding !IsLogExpanded}" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+
+        </Grid>
+    </Grid>
 
 </Window>

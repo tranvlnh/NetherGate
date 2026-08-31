@@ -1,15 +1,73 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="Launcher.App"
              xmlns:local="using:Launcher"
+             xmlns:converters="using:Launcher.Converters"
+             x:Class="Launcher.App"
              RequestedThemeVariant="Default">
-             <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
 
     <Application.DataTemplates>
         <local:ViewLocator />
     </Application.DataTemplates>
 
+    <Application.Resources>
+        <ResourceDictionary>
+            <converters:LogLevelToBrushConverter x:Key="LogLevelToBrushConverter" />
+            <converters:EnumDescriptionConverter x:Key="EnumDescriptionConverter" />
+
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="CardBackgroundBrush" Color="#EE182030" />
+                    <SolidColorBrush x:Key="CardBorderBrush" Color="#33405575" />
+                    <SolidColorBrush x:Key="GlassBackgroundBrush" Color="#DD0F172A" />
+                    <SolidColorBrush x:Key="GlassBorderBrush" Color="#2A64748B" />
+                    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F8FAFC" />
+                    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#94A3B8" />
+                    <SolidColorBrush x:Key="TextMutedBrush" Color="#64748B" />
+                    <SolidColorBrush x:Key="OverlayTintBrush" Color="#E60A0E1A" />
+                    <SolidColorBrush x:Key="ButtonSecondaryBg" Color="#26334155" />
+                    <SolidColorBrush x:Key="ButtonSecondaryBorder" Color="#475569" />
+                    <SolidColorBrush x:Key="ButtonSecondaryHoverBg" Color="#40334155" />
+                    <SolidColorBrush x:Key="LogConsoleBg" Color="#F2070B14" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="CardBackgroundBrush" Color="#F5FFFFFF" />
+                    <SolidColorBrush x:Key="CardBorderBrush" Color="#E2E8F0" />
+                    <SolidColorBrush x:Key="GlassBackgroundBrush" Color="#EBF8FAFC" />
+                    <SolidColorBrush x:Key="GlassBorderBrush" Color="#CBD5E1" />
+                    <SolidColorBrush x:Key="TextPrimaryBrush" Color="#0F172A" />
+                    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#475569" />
+                    <SolidColorBrush x:Key="TextMutedBrush" Color="#94A3B8" />
+                    <SolidColorBrush x:Key="OverlayTintBrush" Color="#D9F1F5F9" />
+                    <SolidColorBrush x:Key="ButtonSecondaryBg" Color="#F1F5F9" />
+                    <SolidColorBrush x:Key="ButtonSecondaryBorder" Color="#CBD5E1" />
+                    <SolidColorBrush x:Key="ButtonSecondaryHoverBg" Color="#E2E8F0" />
+                    <SolidColorBrush x:Key="LogConsoleBg" Color="#F8FAFC" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+
     <Application.Styles>
         <FluentTheme />
+        <StyleInclude Source="avares://Launcher/Styles/AppStyles.axaml" />
     </Application.Styles>
+
+    <TrayIcon.Icons>
+        <TrayIcons>
+            <TrayIcon Icon="/Assets/Warcraft.ico"
+                      ToolTipText="NetherGate - WC3 Lan Game"
+                      Clicked="TrayIcon_OnClicked">
+                <TrayIcon.Menu>
+                    <NativeMenu>
+                        <NativeMenuItem Header="Show / Hide" Click="TrayShowHide_OnClick" />
+                        <NativeMenuItemSeparator />
+                        <NativeMenuItem Header="Connect / Disconnect" Click="TrayConnect_OnClick" />
+                        <NativeMenuItem Header="Run / Stop WC3" Click="TrayWc3_OnClick" />
+                        <NativeMenuItemSeparator />
+                        <NativeMenuItem Header="Exit" Click="TrayExit_OnClick" />
+                    </NativeMenu>
+                </TrayIcon.Menu>
+            </TrayIcon>
+        </TrayIcons>
+    </TrayIcon.Icons>
 </Application>
