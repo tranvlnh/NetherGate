@@ -41,7 +41,8 @@ internal sealed class Browser : IDisposable
     public event EventHandler? GameLost;
     public event EventHandler? Faulted;
 
-    public Browser(IPAddress serverAddress, int proxyPort, HostInfo hostInfo, CancellationToken cancellationToken = default)
+    public Browser(IPAddress serverAddress, int proxyPort, HostInfo hostInfo,
+        CancellationToken cancellationToken = default)
     {
         _proxyPort = proxyPort;
         _cancellationToken = cancellationToken;
@@ -74,14 +75,28 @@ internal sealed class Browser : IDisposable
 
         if (_foundGame && _currentGame != null)
         {
-            try { SendGameCancelled(_currentGame.GameId); }
-            catch (SocketException) { }
-            catch (ObjectDisposedException) { }
+            try
+            {
+                SendGameCancelled(_currentGame.GameId);
+            }
+            catch (SocketException)
+            {
+            }
+            catch (ObjectDisposedException)
+            {
+            }
         }
 
         lock (_socketLock)
         {
-            try { _browseSocket?.Close(); } catch (ObjectDisposedException) { }
+            try
+            {
+                _browseSocket?.Close();
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+
             _browseSocket = null;
         }
     }
@@ -136,6 +151,7 @@ internal sealed class Browser : IDisposable
             {
                 _browseSocket?.SendTo(_browsePacket, _serverEndPoint);
             }
+
             _consecutiveSendFailures = 0;
             _querySentTimestamp = Stopwatch.GetTimestamp();
         }
@@ -227,9 +243,16 @@ internal sealed class Browser : IDisposable
         {
             if (_currentGame != null)
             {
-                try { SendGameCancelled(_currentGame.GameId); }
-                catch (SocketException) { }
-                catch (ObjectDisposedException) { }
+                try
+                {
+                    SendGameCancelled(_currentGame.GameId);
+                }
+                catch (SocketException)
+                {
+                }
+                catch (ObjectDisposedException)
+                {
+                }
             }
 
             _foundGame = false;

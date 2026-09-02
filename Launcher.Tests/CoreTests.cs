@@ -7,8 +7,6 @@ using Launcher.Core.Warcraft3;
 using Launcher.Core.Warcraft3.Types;
 using Launcher.Models;
 using Launcher.Services;
-using Launcher.ViewModels;
-using Xunit;
 
 namespace Launcher.Tests;
 
@@ -43,7 +41,7 @@ public class PacketProcessorTests
 
         Assert.Equal(8, packet.Length);
         Assert.Equal(0xF7, packet[0]);
-        Assert.Equal(0x33, packet[1]); // OP Code Game Cancelled
+        Assert.Equal(0x33, packet[1]); // OP Code Game Canceled
         Assert.Equal(8, BitConverter.ToUInt16(packet, 2));
         Assert.Equal(gameId, BitConverter.ToUInt32(packet, 4));
     }
@@ -134,7 +132,7 @@ public class LogServiceTests
     public void LogService_RecordsEntriesAndUpdatesLatestStatus()
     {
         var logService = new LogService();
-        logService.Log("Test info message", LogLevel.Info);
+        logService.Log("Test info message");
         logService.Log("Test success message", LogLevel.Success);
 
         Assert.Equal(2, logService.Entries.Count);

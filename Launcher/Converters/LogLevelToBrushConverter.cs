@@ -14,7 +14,7 @@ public class LogLevelToBrushConverter : IValueConverter
     private static readonly IBrush WarningBrush = new SolidColorBrush(Color.Parse("#FACC15")); // Yellow 400
     private static readonly IBrush ErrorBrush = new SolidColorBrush(Color.Parse("#F87171")); // Red 400
 
-    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         if (value is LogLevel level)
         {
@@ -30,7 +30,7 @@ public class LogLevelToBrushConverter : IValueConverter
         return InfoBrush;
     }
 
-    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         throw new NotSupportedException();
     }

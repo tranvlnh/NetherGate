@@ -1,8 +1,6 @@
 using System.Collections.ObjectModel;
-using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
-using System.Timers;
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -34,40 +32,30 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
     // Brushes for Status Badges
     private static readonly IBrush InactiveBrush = new SolidColorBrush(Color.Parse("#64748B")); // Slate 500
-    private static readonly IBrush SuccessBrush = new SolidColorBrush(Color.Parse("#22C55E"));  // Green 500
-    private static readonly IBrush WarningBrush = new SolidColorBrush(Color.Parse("#EAB308"));  // Yellow 500
-    private static readonly IBrush ErrorBrush = new SolidColorBrush(Color.Parse("#EF4444"));    // Red 500
+    private static readonly IBrush SuccessBrush = new SolidColorBrush(Color.Parse("#22C55E")); // Green 500
+    private static readonly IBrush WarningBrush = new SolidColorBrush(Color.Parse("#EAB308")); // Yellow 500
 
     // Delegates for Platform Dialogs
     public Func<Task<string?>>? RequestFilePickerAsync { get; set; }
-    public Action<string, string>? RequestNotification { get; set; }
+    private static Action<string, string>? RequestNotification => null;
 
     #region Observable Properties - Settings
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanConnect))]
-    private string _hostAddress = "";
+    public partial string HostAddress { get; set; } = "";
 
-    [ObservableProperty]
-    private WarcraftVersion _selectedVersion = WarcraftVersion.V1_26;
+    [ObservableProperty] public partial WarcraftVersion SelectedVersion { get; set; } = WarcraftVersion.V1_26;
+    [ObservableProperty] public partial WarcraftType SelectedGameType { get; set; } = WarcraftType.TheFrozenThrone;
+    [ObservableProperty] public partial bool AutoReconnect { get; set; }
 
-    [ObservableProperty]
-    private WarcraftType _selectedGameType = WarcraftType.TheFrozenThrone;
+    [ObservableProperty] private bool _isLogExpanded;
 
-    [ObservableProperty]
-    private bool _autoReconnect;
+    [ObservableProperty] private ThemeMode _currentThemeMode = ThemeMode.System;
 
-    [ObservableProperty]
-    private bool _isLogExpanded;
+    [ObservableProperty] private string? _warcraftExecutablePath;
 
-    [ObservableProperty]
-    private ThemeMode _currentThemeMode = ThemeMode.System;
-
-    [ObservableProperty]
-    private string? _warcraftExecutablePath;
-
-    [ObservableProperty]
-    private string _installedWc3VersionText = "";
+    [ObservableProperty] private string _installedWc3VersionText = "";
 
     #endregion
 
@@ -81,64 +69,46 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
     public bool IsDisconnected => !IsRunning;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanConnect))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CanConnect))]
     private bool _isConnecting;
 
-    [ObservableProperty]
-    private bool _isReconnecting;
+    [ObservableProperty] private bool _isReconnecting;
 
-    [ObservableProperty]
-    private string _connectionStatusText = "Not connected";
+    [ObservableProperty] private string _connectionStatusText = "Not connected";
 
-    [ObservableProperty]
-    private IBrush _connectionStatusBrush = InactiveBrush;
+    [ObservableProperty] private IBrush _connectionStatusBrush = InactiveBrush;
 
-    [ObservableProperty]
-    private string _resolvedServerAddress = "-";
+    [ObservableProperty] private string _resolvedServerAddress = "-";
 
-    [ObservableProperty]
-    private string _latencyText = "-";
+    [ObservableProperty] private string _latencyText = "-";
 
-    [ObservableProperty]
-    private int _connectionCount;
+    [ObservableProperty] private int _connectionCount;
 
-    [ObservableProperty]
-    private GameInfo? _currentGame;
+    [ObservableProperty] private GameInfo? _currentGame;
 
-    [ObservableProperty]
-    private bool _hasGame;
+    [ObservableProperty] private bool _hasGame;
 
-    [ObservableProperty]
-    private string _gameName = "-";
+    [ObservableProperty] private string _gameName = "-";
 
-    [ObservableProperty]
-    private string _gamePort = "-";
+    [ObservableProperty] private string _gamePort = "-";
 
-    [ObservableProperty]
-    private string _gameTypeDisplay = "-";
+    [ObservableProperty] private string _gameTypeDisplay = "-";
 
-    [ObservableProperty]
-    private string _mapName = "-";
+    [ObservableProperty] private string _mapName = "-";
 
-    [ObservableProperty]
-    private string _mapSizeDisplay = "-";
+    [ObservableProperty] private string _mapSizeDisplay = "-";
 
-    [ObservableProperty]
-    private string _playersCountDisplay = "-";
+    [ObservableProperty] private string _playersCountDisplay = "-";
 
     #endregion
 
     #region Observable Properties - Network Scanner
 
-    [ObservableProperty]
-    private bool _isScanning;
+    [ObservableProperty] private bool _isScanning;
 
-    [ObservableProperty]
-    private double _scanProgress;
+    [ObservableProperty] private double _scanProgress;
 
-    [ObservableProperty]
-    private string _scanStatusText = "Scanning network...";
+    [ObservableProperty] private string _scanStatusText = "Scanning network...";
 
     public ObservableCollection<string> ScannedHosts { get; } = [];
 
@@ -146,15 +116,12 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
     #region Observable Properties - Warcraft 3 Process
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(TrayWc3Text))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(TrayWc3Text))]
     private bool _isWc3Running;
 
-    [ObservableProperty]
-    private string _wc3RunningStatusText = "WC3 isn't running";
+    [ObservableProperty] private string _wc3RunningStatusText = "WC3 isn't running";
 
-    [ObservableProperty]
-    private IBrush _wc3RunningStatusBrush = InactiveBrush;
+    [ObservableProperty] private IBrush _wc3RunningStatusBrush = InactiveBrush;
 
     #endregion
 
@@ -162,11 +129,9 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
     public ObservableCollection<LogEntry> LogEntries => _logService.Entries;
 
-    [ObservableProperty]
-    private string _latestStatusMessage = "Ready";
+    [ObservableProperty] private string _latestStatusMessage = "Ready";
 
-    [ObservableProperty]
-    private string _trayTooltipText = "NetherGate - WC3 Lan Game";
+    [ObservableProperty] private string _trayTooltipText = "NetherGate - WC3 Lan Game";
 
     public string TrayConnectText => IsRunning ? "Disconnect" : "Connect";
     public string TrayWc3Text => IsWc3Running ? "Stop WC3" : "Run WC3";
@@ -193,10 +158,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _logService = logService ?? throw new ArgumentNullException(nameof(logService));
 
-        _logService.LatestStatusChanged += (_, status) =>
-        {
-            LatestStatusMessage = status;
-        };
+        _logService.LatestStatusChanged += (_, status) => { LatestStatusMessage = status; };
 
         _reconnectManager.ReconnectScheduled += ReconnectManager_ReconnectScheduled;
         _reconnectManager.ReconnectRequested += ReconnectManager_ReconnectRequested;
@@ -209,7 +171,17 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         UpdateWc3RunningStatus();
 
         // Initial background network scan
-        Dispatcher.UIThread.Post(async () => await ScanNetworkAsync());
+        Dispatcher.UIThread.Post(async void () =>
+        {
+            try
+            {
+                await ScanNetworkAsync();
+            }
+            catch (Exception)
+            {
+                // TODO handle exception
+            }
+        });
     }
 
     #region Settings Management
@@ -244,7 +216,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         _isLoaded = true;
     }
 
-    public void SaveSettings()
+    private void SaveSettings()
     {
         if (!_isLoaded) return;
 
@@ -258,11 +230,36 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         _settings.Save();
     }
 
-    partial void OnHostAddressChanged(string value) => SaveSettings();
-    partial void OnSelectedVersionChanged(WarcraftVersion value) => SaveSettings();
-    partial void OnSelectedGameTypeChanged(WarcraftType value) => SaveSettings();
-    partial void OnAutoReconnectChanged(bool value) => SaveSettings();
-    partial void OnIsLogExpandedChanged(bool value) => SaveSettings();
+    partial void OnHostAddressChanged(string value)
+    {
+        _ = value;
+        SaveSettings();
+    }
+
+    partial void OnSelectedVersionChanged(WarcraftVersion value)
+    {
+        _ = value;
+        SaveSettings();
+    }
+
+    partial void OnSelectedGameTypeChanged(WarcraftType value)
+    {
+        _ = value;
+        SaveSettings();
+    }
+
+    partial void OnAutoReconnectChanged(bool value)
+    {
+        _ = value;
+        SaveSettings();
+    }
+
+    partial void OnIsLogExpandedChanged(bool value)
+    {
+        _ = value;
+        SaveSettings();
+    }
+    
     partial void OnCurrentThemeModeChanged(ThemeMode value)
     {
         ApplyThemeMode(value);
@@ -283,7 +280,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
     private void TryDetectInstalledVersion(string? executablePath)
     {
-        var installed = WarcraftExecutable.GetInstalledWC3Version(executablePath);
+        var installed = WarcraftExecutable.GetInstalledWc3Version(executablePath);
         if (string.IsNullOrWhiteSpace(installed)) return;
 
         foreach (var version in AvailableVersions)
@@ -298,7 +295,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
     private void UpdateInstalledWc3VersionDisplay()
     {
-        var ver = WarcraftExecutable.GetInstalledWC3Version(WarcraftExecutablePath);
+        var ver = WarcraftExecutable.GetInstalledWc3Version(WarcraftExecutablePath);
         InstalledWc3VersionText = string.IsNullOrWhiteSpace(ver) ? "" : $"Installed: v{ver}";
     }
 
@@ -307,7 +304,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     #region Connection & Proxy Logic
 
     [RelayCommand]
-    public async Task ConnectAsync()
+    private async Task ConnectAsync()
     {
         if (IsRunning || IsConnecting) return;
 
@@ -333,7 +330,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     }
 
     [RelayCommand]
-    public void Disconnect()
+    private void Disconnect()
     {
         StopProxy(userInitiated: true);
     }
@@ -425,7 +422,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
             if (userInitiated)
             {
-                _logService.Log("Proxy stopped", LogLevel.Info);
+                _logService.Log("Proxy stopped");
                 ResetUiToDisconnected();
             }
         });
@@ -467,7 +464,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             GameTypeDisplay = gameInfo.GameType.Description();
             MapName = gameInfo.MapName;
             MapSizeDisplay = $"{gameInfo.MapSizeCategory} ({gameInfo.MapHeight}x{gameInfo.MapWidth})";
-            PlayersCountDisplay = $"{gameInfo.CurrentPlayersCount} / {gameInfo.PlayerSlotsCount} / {gameInfo.SlotsCount}";
+            PlayersCountDisplay =
+                $"{gameInfo.CurrentPlayersCount} / {gameInfo.PlayerSlotsCount} / {gameInfo.SlotsCount}";
 
             var latency = _proxyService?.LatencyMs ?? -1;
             LatencyText = latency >= 0 ? $"{latency} ms" : "-";
@@ -497,7 +495,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
     private void ProxyService_Notification(object? sender, string text)
     {
-        _logService.Log(text, LogLevel.Info);
+        _logService.Log(text);
     }
 
     private void ProxyService_ConnectionCountChanged(object? sender, EventArgs e)
@@ -533,7 +531,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         Dispatcher.UIThread.Post(() =>
         {
             IsReconnecting = true;
-            _logService.Log($"Connection lost. Reconnecting in {e.DelaySeconds}s (attempt {e.Attempt})...", LogLevel.Warning);
+            _logService.Log($"Connection lost. Reconnecting in {e.DelaySeconds}s (attempt {e.Attempt})...",
+                LogLevel.Warning);
             ConnectionStatusText = $"Reconnecting ({e.Attempt})...";
             ConnectionStatusBrush = WarningBrush;
             UpdateTrayStatus();
@@ -542,33 +541,40 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
     private void ReconnectManager_ReconnectRequested(object? sender, EventArgs e)
     {
-        Dispatcher.UIThread.Post(async () =>
+        Dispatcher.UIThread.Post(async void () =>
         {
-            if (!_reconnectManager.IsReconnecting) return;
-
-            StopProxy(userInitiated: false);
-
-            if (_lastHostInfo == null || !AutoReconnect)
+            try
             {
-                _reconnectManager.Stop();
-                _logService.Log("Reconnection cancelled", LogLevel.Warning);
-                ResetUiToDisconnected();
-                return;
+                if (!_reconnectManager.IsReconnecting) return;
+
+                StopProxy(userInitiated: false);
+
+                if (_lastHostInfo == null || !AutoReconnect)
+                {
+                    _reconnectManager.Stop();
+                    _logService.Log("Reconnection cancelled", LogLevel.Warning);
+                    ResetUiToDisconnected();
+                    return;
+                }
+
+                _logService.Log($"Reconnecting to {_lastHostInfo.Hostname}...", LogLevel.Warning);
+                var success = await Task.Run(() => StartProxyInternal(_lastHostInfo));
+
+                if (success)
+                {
+                    _reconnectManager.OnReconnectSucceeded();
+                    IsReconnecting = false;
+                    _logService.Log("Reconnected successfully", LogLevel.Success);
+                    RequestNotification?.Invoke("WC3 Proxy", "Reconnected successfully");
+                }
+                else
+                {
+                    _reconnectManager.OnReconnectFailed();
+                }
             }
-
-            _logService.Log($"Reconnecting to {_lastHostInfo.Hostname}...", LogLevel.Warning);
-            var success = await Task.Run(() => StartProxyInternal(_lastHostInfo));
-
-            if (success)
+            catch (Exception)
             {
-                _reconnectManager.OnReconnectSucceeded();
-                IsReconnecting = false;
-                _logService.Log("Reconnected successfully", LogLevel.Success);
-                RequestNotification?.Invoke("WC3 Proxy", "Reconnected successfully");
-            }
-            else
-            {
-                _reconnectManager.OnReconnectFailed();
+                // TODO handle exception
             }
         });
     }
@@ -578,11 +584,11 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     #region Network Scanner Logic
 
     [RelayCommand]
-    public async Task ScanNetworkAsync()
+    private async Task ScanNetworkAsync()
     {
         if (IsScanning) return;
 
-        _scanCts?.Cancel();
+        await _scanCts?.CancelAsync()!;
         _scanCts = new CancellationTokenSource();
 
         IsScanning = true;
@@ -591,10 +597,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
         var progress = new Progress<double>(fraction =>
         {
-            Dispatcher.UIThread.Post(() =>
-            {
-                ScanProgress = fraction * 100;
-            });
+            Dispatcher.UIThread.Post(() => { ScanProgress = fraction * 100; });
         });
 
         try
@@ -607,7 +610,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
                 ScannedHosts.Add(ip);
             }
 
-            _logService.Log($"Network scan complete: {hosts.Length} active hosts found", LogLevel.Info);
+            _logService.Log($"Network scan complete: {hosts.Length} active hosts found");
         }
         catch (OperationCanceledException)
         {
@@ -621,7 +624,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     }
 
     [RelayCommand]
-    public void CancelScan()
+    private void CancelScan()
     {
         _scanCts?.Cancel();
     }
@@ -632,7 +635,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
     private void UpdateWc3RunningStatus()
     {
-        var running = WarcraftExecutable.IsWC3ProcessRunning(WarcraftExecutablePath);
+        var running = WarcraftExecutable.IsWc3ProcessRunning(WarcraftExecutablePath);
         Dispatcher.UIThread.Post(() =>
         {
             IsWc3Running = running;
@@ -643,7 +646,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     }
 
     [RelayCommand]
-    public async Task RunWc3Async()
+    private async Task RunWc3Async()
     {
         var resolvedPath = WarcraftExecutable.ResolveExecutablePath(WarcraftExecutablePath, SelectedGameType);
 
@@ -673,17 +676,17 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             }
         }
 
-        var message = WarcraftExecutable.RunWC3(resolvedPath);
+        var message = WarcraftExecutable.RunWc3(resolvedPath);
         _logService.Log(message, message.Contains("started") ? LogLevel.Success : LogLevel.Error);
         RequestNotification?.Invoke("WC3 Lan Game", message);
         UpdateWc3RunningStatus();
     }
 
     [RelayCommand]
-    public void StopWc3()
+    private void StopWc3()
     {
-        var message = WarcraftExecutable.StopWC3ProcessRunning(WarcraftExecutablePath);
-        _logService.Log(message, LogLevel.Info);
+        var message = WarcraftExecutable.StopWc3ProcessRunning(WarcraftExecutablePath);
+        _logService.Log(message);
         RequestNotification?.Invoke("WC3 Lan Game", message);
         UpdateWc3RunningStatus();
     }
@@ -698,7 +701,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     }
 
     [RelayCommand]
-    public async Task BrowseExecutableAsync()
+    private async Task BrowseExecutableAsync()
     {
         if (RequestFilePickerAsync == null) return;
 
@@ -718,19 +721,19 @@ public partial class MainViewModel : ViewModelBase, IDisposable
     #region UI Helpers & Commands
 
     [RelayCommand]
-    public void ToggleLogExpanded()
+    private void ToggleLogExpanded()
     {
         IsLogExpanded = !IsLogExpanded;
     }
 
     [RelayCommand]
-    public void ClearLogs()
+    private void ClearLogs()
     {
         _logService.Clear();
     }
 
     [RelayCommand]
-    public void SetThemeMode(ThemeMode mode)
+    private void SetThemeMode(ThemeMode mode)
     {
         CurrentThemeMode = mode;
     }

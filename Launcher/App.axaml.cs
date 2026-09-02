@@ -7,7 +7,7 @@ using Launcher.Views;
 
 namespace Launcher;
 
-public partial class App : Application
+public class App : Application
 {
     private MainViewModel? _mainViewModel;
     private MainWindow? _mainWindow;
@@ -34,7 +34,7 @@ public partial class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
-    public void ToggleMainWindow()
+    private void ToggleMainWindow()
     {
         if (_mainWindow == null) return;
 
@@ -62,17 +62,31 @@ public partial class App : Application
 
     private async void TrayConnect_OnClick(object? sender, EventArgs e)
     {
-        if (_mainViewModel != null)
+        try
         {
-            await _mainViewModel.ToggleConnectAsync();
+            if (_mainViewModel != null)
+            {
+                await _mainViewModel.ToggleConnectAsync();
+            }
+        }
+        catch (Exception)
+        {
+            // TODO handle exception
         }
     }
 
     private async void TrayWc3_OnClick(object? sender, EventArgs e)
     {
-        if (_mainViewModel != null)
+        try
         {
-            await _mainViewModel.ToggleWc3Async();
+            if (_mainViewModel != null)
+            {
+                await _mainViewModel.ToggleWc3Async();
+            }
+        }
+        catch (Exception)
+        {
+            // TODO handle exception
         }
     }
 

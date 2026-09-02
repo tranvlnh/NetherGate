@@ -6,7 +6,6 @@ using Launcher.Core.Warcraft3.Types;
 using Launcher.Models;
 using Launcher.Services;
 using Launcher.ViewModels;
-using Xunit;
 
 namespace Launcher.Tests;
 
