@@ -27,7 +27,7 @@ public static class NetworkScanner
         }
     }
 
-    public static List<UnicastIPAddressInformation> GetLocalIPv4Addresses()
+    private static List<UnicastIPAddressInformation> GetLocalIPv4Addresses()
     {
         return NetworkInterface.GetAllNetworkInterfaces()
             .Where(inter => inter.OperationalStatus == OperationalStatus.Up)
@@ -69,7 +69,7 @@ public static class NetworkScanner
 
         try
         {
-            await Parallel.ForEachAsync(allNetworkClientAddresses, parallelOptions, async (ip, ct) =>
+            await Parallel.ForEachAsync(allNetworkClientAddresses, parallelOptions, async (ip, _) =>
             {
                 using Ping ping = new();
                 var reply = await ping.SendPingAsync(ip, 250);
@@ -82,7 +82,7 @@ public static class NetworkScanner
         }
         catch (OperationCanceledException)
         {
-            // Scanning cancelled — return whatever was found so far
+            // Scanning canceled — return whatever was found so far
         }
 
         return activeClients.OrderBy(x => x).ToArray();

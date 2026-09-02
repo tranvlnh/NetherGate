@@ -18,15 +18,16 @@ public sealed class ProxyService : IDisposable
     private bool _notifiedGameFound;
     private bool _disposed;
 
-    public GameInfo? CurrentGame { get; private set; }
     public IPAddress? ServerAddress { get; private set; }
-    public HostInfo? LastHostInfo { get; private set; }
-    public bool IsRunning => _cts is { IsCancellationRequested: false };
+    private bool IsRunning => _cts is { IsCancellationRequested: false };
     public int LatencyMs => _browser?.LatencyMs ?? -1;
 
     public int ConnectionCount
     {
-        get { lock (_proxies) return _proxies.Count; }
+        get
+        {
+            lock (_proxies) return _proxies.Count;
+        }
     }
 
     public event EventHandler<GameInfo>? GameFound;
@@ -44,13 +45,15 @@ public sealed class ProxyService : IDisposable
         if (IsRunning)
             throw new InvalidOperationException("Proxy service is already running.");
 
-        LastHostInfo = hostInfo;
         _cts = new CancellationTokenSource();
         _token = _cts.Token;
 
         ServerAddress = NetworkScanner.ResolveHost(hostInfo.Hostname)
                         ?? throw new InvalidOperationException($"Unable to resolve host: {hostInfo.Hostname}");
-        _serverEndPoint = new IPEndPoint(ServerAddress, 0);
+        lock (_serverEndPointLock)
+        {
+            _serverEndPoint = new IPEndPoint(ServerAddress, 0);
+        }
 
         // Start listener first — if this throws SocketException, let it propagate
         _listener = new Listener(GotConnection, _token);
@@ -95,7 +98,6 @@ public sealed class ProxyService : IDisposable
 
         _listener = null;
         _browser = null;
-        CurrentGame = null;
 
         _cts?.Dispose();
         _cts = null;
@@ -103,7 +105,6 @@ public sealed class ProxyService : IDisposable
 
     private void OnGameFound(object? sender, GameInfo gameInfo)
     {
-        CurrentGame = gameInfo;
         lock (_serverEndPointLock)
         {
             if (_serverEndPoint != null)
@@ -121,7 +122,6 @@ public sealed class ProxyService : IDisposable
 
     private void OnGameLost(object? sender, EventArgs e)
     {
-        CurrentGame = null;
         _notifiedGameFound = false;
         Notification?.Invoke(this, "Lost game");
         GameLost?.Invoke(this, EventArgs.Empty);

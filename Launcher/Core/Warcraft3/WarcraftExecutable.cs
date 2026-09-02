@@ -51,7 +51,7 @@ public static class WarcraftExecutable
         return null;
     }
 
-    public static string RunWC3(string executablePath)
+    public static string RunWc3(string executablePath)
     {
         if (string.IsNullOrWhiteSpace(executablePath))
             return "Unable to locate Warcraft III executable";
@@ -72,7 +72,7 @@ public static class WarcraftExecutable
         }
     }
 
-    public static string GetInstalledWC3Version(string? preferredPath = null)
+    public static string GetInstalledWc3Version(string? preferredPath = null)
     {
         var executablePath = ResolveExecutablePath(preferredPath);
         if (string.IsNullOrWhiteSpace(executablePath) || !File.Exists(executablePath))
@@ -89,7 +89,7 @@ public static class WarcraftExecutable
         }
     }
 
-    public static bool IsWC3ProcessRunning(string? preferredPath = null)
+    public static bool IsWc3ProcessRunning(string? preferredPath = null)
     {
         var processes = FindWarcraftProcesses(preferredPath);
         try
@@ -103,7 +103,7 @@ public static class WarcraftExecutable
         }
     }
 
-    public static string StopWC3ProcessRunning(string? preferredPath = null)
+    public static string StopWc3ProcessRunning(string? preferredPath = null)
     {
         var processes = FindWarcraftProcesses(preferredPath);
         try
@@ -140,7 +140,8 @@ public static class WarcraftExecutable
 
             return NormalizeExecutablePath(key?.GetValue(valueName) as string);
         }
-        catch (Exception e) when (e is ArgumentException or IOException or UnauthorizedAccessException or SecurityException)
+        catch (Exception e) when (e is ArgumentException or IOException or UnauthorizedAccessException
+                                      or SecurityException)
         {
             return null;
         }
@@ -200,7 +201,9 @@ public static class WarcraftExecutable
                     process.Dispose();
                 }
             }
-            catch (Exception e) when (e is Win32Exception or InvalidOperationException) { }
+            catch (Exception e) when (e is Win32Exception or InvalidOperationException)
+            {
+            }
         }
 
         return result;

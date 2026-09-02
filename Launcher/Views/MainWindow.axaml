@@ -2,9 +2,6 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Launcher.ViewModels"
         xmlns:models="using:Launcher.Models"
-        xmlns:types="using:Launcher.Core.Warcraft3.Types"
-        xmlns:core="using:Launcher.Core"
-        xmlns:converters="using:Launcher.Converters"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="850" d:DesignHeight="780"
@@ -132,7 +129,8 @@
                     <Border Classes="GlassCard">
                         <StackPanel Spacing="14">
                             <Grid ColumnDefinitions="*,Auto">
-                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8"
+                                            VerticalAlignment="Center">
                                     <TextBlock Text="🌐 CONNECTION &amp; PROXY SETTINGS"
                                                Classes="SectionTitle" />
                                 </StackPanel>
@@ -196,7 +194,8 @@
                                               HorizontalAlignment="Stretch">
                                         <ComboBox.ItemTemplate>
                                             <DataTemplate>
-                                                <TextBlock Text="{Binding Converter={StaticResource EnumDescriptionConverter}}" />
+                                                <TextBlock
+                                                    Text="{Binding Converter={StaticResource EnumDescriptionConverter}}" />
                                             </DataTemplate>
                                         </ComboBox.ItemTemplate>
                                     </ComboBox>
@@ -211,7 +210,8 @@
                                               HorizontalAlignment="Stretch">
                                         <ComboBox.ItemTemplate>
                                             <DataTemplate>
-                                                <TextBlock Text="{Binding Converter={StaticResource EnumDescriptionConverter}}" />
+                                                <TextBlock
+                                                    Text="{Binding Converter={StaticResource EnumDescriptionConverter}}" />
                                             </DataTemplate>
                                         </ComboBox.ItemTemplate>
                                     </ComboBox>
@@ -280,11 +280,12 @@
                                 <!-- Executable Path Snippet -->
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <TextBlock Text="Path:" Classes="StatLabel" />
-                                    <TextBlock Text="{Binding WarcraftExecutablePath, FallbackValue='Auto-detected from registry / not configured'}"
-                                               Classes="StatValue"
-                                               TextTrimming="CharacterEllipsis"
-                                               MaxWidth="480"
-                                               ToolTip.Tip="{Binding WarcraftExecutablePath}" />
+                                    <TextBlock
+                                        Text="{Binding WarcraftExecutablePath, FallbackValue='Auto-detected from registry / not configured'}"
+                                        Classes="StatValue"
+                                        TextTrimming="CharacterEllipsis"
+                                        MaxWidth="480"
+                                        ToolTip.Tip="{Binding WarcraftExecutablePath}" />
                                 </StackPanel>
                             </StackPanel>
 
@@ -324,21 +325,24 @@
                     <Border Classes="GlassCard" IsVisible="{Binding IsRunning}">
                         <StackPanel Spacing="12">
                             <Grid ColumnDefinitions="*,Auto">
-                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8"
+                                            VerticalAlignment="Center">
                                     <TextBlock Text="🎮 PROXIED LAN GAME DETAILS" Classes="SectionTitle" />
                                     <Border Classes="Badge"
                                             Background="#2022C55E"
                                             BorderBrush="#4022C55E"
                                             BorderThickness="1"
                                             IsVisible="{Binding HasGame}">
-                                        <TextBlock Text="LOBBY DISCOVERED" FontSize="11" FontWeight="Bold" Foreground="#4ADE80" />
+                                        <TextBlock Text="LOBBY DISCOVERED" FontSize="11" FontWeight="Bold"
+                                                   Foreground="#4ADE80" />
                                     </Border>
                                     <Border Classes="Badge"
                                             Background="#20EAB308"
                                             BorderBrush="#40EAB308"
                                             BorderThickness="1"
                                             IsVisible="{Binding !HasGame}">
-                                        <TextBlock Text="WAITING FOR HOST LOBBY..." FontSize="11" FontWeight="Bold" Foreground="#FACC15" />
+                                        <TextBlock Text="WAITING FOR HOST LOBBY..." FontSize="11" FontWeight="Bold"
+                                                   Foreground="#FACC15" />
                                     </Border>
                                 </StackPanel>
 
@@ -359,7 +363,8 @@
 
                                     <StackPanel Grid.Row="0" Grid.Column="1" Margin="8" Spacing="4">
                                         <TextBlock Text="Map Name" Classes="StatLabel" />
-                                        <TextBlock Text="{Binding MapName}" Classes="StatValue" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding MapName}" Classes="StatValue" FontWeight="SemiBold"
+                                                   TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
 
                                     <StackPanel Grid.Row="0" Grid.Column="2" Margin="8" Spacing="4">
@@ -392,7 +397,8 @@
                         <StackPanel Spacing="10">
                             <!-- Log Header -->
                             <Grid ColumnDefinitions="*,Auto">
-                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8"
+                                            VerticalAlignment="Center">
                                     <TextBlock Text="📋 ACTIVITY LOGS" Classes="SectionTitle" />
                                     <Border Classes="Badge" Background="{DynamicResource CardBackgroundBrush}">
                                         <TextBlock Text="{Binding LogEntries.Count, StringFormat='\{0\} events'}"

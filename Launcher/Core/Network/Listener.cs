@@ -84,6 +84,10 @@ internal sealed class Listener : IDisposable
         _disposed = true;
         try { _listenSocket?.Close(); } catch (ObjectDisposedException) { }
         _listenSocket = null;
-        try { _acceptTask?.Wait(TimeSpan.FromSeconds(2)); } catch { }
+        try { _acceptTask?.Wait(TimeSpan.FromSeconds(2)); }
+        catch
+        {
+            // ignored
+        }
     }
 }

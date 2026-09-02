@@ -2,7 +2,6 @@ using System.Buffers.Binary;
 using System.Text;
 using Launcher.Core.Warcraft3;
 using Launcher.Core.Warcraft3.Types;
-using Xunit;
 
 namespace Launcher.Tests;
 

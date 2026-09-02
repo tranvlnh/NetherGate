@@ -15,10 +15,10 @@ public static class WarcraftPacketProcessor
     private const byte FirstHeaderByte = 0xF7; // All LAN UDP or Game TCP packets use this magic byte
 
     // OP Codes
-    private const byte QueryForLanGameOPCode = 0x2F; // The game sends this packet to query for LAN games
-    private const byte GameInfoReplyOPCode = 0x30;   // Sent when received UDP 0x2F packets, contains complete game info
-    private const byte GameCancelledOPCode = 0x33;   // Broadcasted to 255.255.255.255 when game is cancelled
-    private const byte GamePlayersChangedOPCode = 0x32; // Broadcasted when number of in-game players changes
+    private const byte QueryForLanGameOpCode = 0x2F; // The game sends this packet to query for LAN games
+    private const byte GameInfoReplyOpCode = 0x30;   // Sent when received UDP 0x2F packets, contains complete game info
+    private const byte GameCancelledOpCode = 0x33;   // Broadcasted to 255.255.255.255 when game is canceled
+    private const byte GamePlayersChangedOpCode = 0x32; // Broadcasted when number of in-game players changes
 
     // Length of packets 
     private const ushort GameCancelledPacketLength = 8;
@@ -52,7 +52,7 @@ public static class WarcraftPacketProcessor
     {
         var packet = new byte[GameCancelledPacketLength];
         packet[0] = FirstHeaderByte;
-        packet[1] = GameCancelledOPCode;
+        packet[1] = GameCancelledOpCode;
 
         BinaryPrimitives.WriteUInt16LittleEndian(packet.AsSpan(2), GameCancelledPacketLength);
         BinaryPrimitives.WriteUInt32LittleEndian(packet.AsSpan(4), gameId);
@@ -66,7 +66,7 @@ public static class WarcraftPacketProcessor
 
         var packet = new byte[GamePlayersChangedPacketLength];
         packet[0] = FirstHeaderByte;
-        packet[1] = GamePlayersChangedOPCode;
+        packet[1] = GamePlayersChangedOpCode;
 
         BinaryPrimitives.WriteUInt16LittleEndian(packet.AsSpan(2), GamePlayersChangedPacketLength);
         BinaryPrimitives.WriteUInt32LittleEndian(packet.AsSpan(4), game.GameId);
@@ -87,7 +87,7 @@ public static class WarcraftPacketProcessor
 
         var packet = new byte[QueryForLanGamePacketLength];
         packet[0] = FirstHeaderByte;
-        packet[1] = QueryForLanGameOPCode;
+        packet[1] = QueryForLanGameOpCode;
         BinaryPrimitives.WriteUInt16LittleEndian(packet.AsSpan(2), QueryForLanGamePacketLength);
         gameTypeBytes.CopyTo(packet.AsSpan(4));
         BinaryPrimitives.WriteUInt32LittleEndian(packet.AsSpan(8), hostInfo.Version.Id());
@@ -100,7 +100,7 @@ public static class WarcraftPacketProcessor
         if (replyPacket.Length < MinGameInfoReplyLength)
             return null;
 
-        if (replyPacket[0] != FirstHeaderByte || replyPacket[1] != GameInfoReplyOPCode)
+        if (replyPacket[0] != FirstHeaderByte || replyPacket[1] != GameInfoReplyOpCode)
             return null;
 
         var gameType = ParseGameType(replyPacket[4..8]);
